@@ -32,19 +32,20 @@ const getItemNameForTier = (tier: number) => {
     22: "Completed Residence & Mature Crops",
     23: "Storm Shelter",
     24: "Clothesline",
-    25: "Big Red Barn",
-    26: "Pitchforks",
+    25: "Pitchforks",
+    26: "Big Red Barn",
   };
   return items[tier] || "Mystery Item";
 };
 
 interface GameUIProps {
+  revealCount?: number;
   currentStage: number;
   totalStages: number;
   session: UserSession | null;
 }
 
-export function GameUI({ currentStage, totalStages, session }: GameUIProps) {
+export function GameUI({ revealCount = 0, currentStage, totalStages, session }: GameUIProps) {
   const navigate = useNavigate();
   const clearSession = useKioskStore((state) => state.clearSession);
 
@@ -93,12 +94,12 @@ export function GameUI({ currentStage, totalStages, session }: GameUIProps) {
 
   useEffect(() => {
     if (currentStage >= totalStages) {
-      const timer = setTimeout(() => setShowDeed(true), 7000);
+      const timer = setTimeout(() => setShowDeed(true), Math.max(7000, 3500 + revealCount * 400));
       return () => clearTimeout(timer);
     } else {
       setShowDeed(false);
     }
-  }, [currentStage, totalStages]);
+  }, [currentStage, totalStages, revealCount]);
 
   const handleLogout = () => {
     clearSession();

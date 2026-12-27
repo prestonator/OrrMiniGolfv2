@@ -46,7 +46,13 @@ function RootLayout() {
   )
 }
 
+const PreviewScene = lazy(() => import('./features/game/components/Scene'))
+
 export const router = createBrowserRouter([
+  ...(import.meta.env.DEV ? [{
+    path: '/reveal-preview',
+    element: <main className="h-screen"><Suspense fallback={null}><PreviewScene currentStage={9} /></Suspense></main>,
+  }] : []),
   {
     element: <RootLayout />,
     errorElement: <RouteError />,

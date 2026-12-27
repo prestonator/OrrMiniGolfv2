@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { supabase } from "../../../utils/supabase";
 import { useKioskStore } from "../../../store/useKioskStore";
 
@@ -16,6 +17,8 @@ export function useGameState() {
   const [currentStage, setCurrentStage] = useState(1);
   const [loading, setLoading] = useState(true);
   const totalStages = 26;
+  const rounds = useLocation().state?.roundsPurchased;
+  const [previousStage, setPreviousStage] = useState(1);
 
   useEffect(() => {
     async function load() {
@@ -24,11 +27,14 @@ export function useGameState() {
         return;
       }
       const tier = await getUserTier(session.pioneerId);
+      // Only the visit count grants progress. Subtract before capping over-26 purchases.
+      const added = Number.isSafeInteger(rounds) && rounds > 0 ? rounds : 0;
+      setPreviousStage(Math.min(totalStages, Math.max(0, tier - added)));
       setCurrentStage(Math.min(totalStages, tier));
       setLoading(false);
     }
     load();
-  }, [session?.pioneerId]);
+  }, [session?.pioneerId, rounds]);
 
-  return { currentStage, loading, totalStages, session };
+  return { previousStage, currentStage, loading, totalStages, session };
 }

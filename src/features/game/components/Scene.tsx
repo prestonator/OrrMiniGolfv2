@@ -1,11 +1,11 @@
-import { useState, Suspense, useEffect } from "react";
+import { useMemo, useRef, useState, Suspense, useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei";
 import { Model } from "./Homestead-final";
 import { PrairieSky, sun } from "./PrairieSky";
 import * as THREE from "three";
 import { Spinner } from "../../../components/ui/Spinner";
-import { CameraPanController } from "./CameraPanController";
+import type { Sequence } from "./reveals";
 
 function LoadingOverlay() {
   const { active, progress } = useProgress();
@@ -35,9 +35,15 @@ function LoadingOverlay() {
 
 interface SceneProps {
   currentStage: number;
+  previousStage?: number;
 }
 
-export default function Scene({ currentStage }: SceneProps) {
+export default function Scene({ currentStage, previousStage = currentStage }: SceneProps) {
+  const sunLight = useRef<THREE.DirectionalLight>(null);
+  const [preview, setPreview] = useState<Sequence | null>(null);
+  const unlocked = useMemo(() => ({ from: previousStage, to: currentStage, delay: .8 }),
+    [previousStage, currentStage]);
+  const sequence = preview ?? unlocked;
   return (
     <div className="relative w-full h-full">
       <LoadingOverlay />
@@ -45,12 +51,13 @@ export default function Scene({ currentStage }: SceneProps) {
       <Canvas
         shadows="percentage"
         dpr={[1, 1.5]}
-        gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
+        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
         camera={{ position: [30, 8, 44], fov: 50 }}
       >
         <fog attach="fog" args={["#ffb78b", 91, 270]} />
         <hemisphereLight args={["#c5ccff", "#f5ac83", 1.62]} />
         <directionalLight
+          ref={sunLight}
           castShadow
           color="#ffb765"
           position={sun}
@@ -66,12 +73,32 @@ export default function Scene({ currentStage }: SceneProps) {
           />
         </directionalLight>
         <Suspense fallback={null}>
-          <Model currentStage={currentStage} />
+          <Model sequence={sequence} sunLight={sunLight} />
           <PrairieSky />
         </Suspense>
-        {/* Camera Pan Animation and Interactive Orbit Controls */}
-        <CameraPanController />
+
       </Canvas>
+      {import.meta.env.DEV && (
+        <details className="absolute bottom-3 left-3 z-50 rounded-lg bg-slate-950/90 p-3 text-sm text-white shadow-xl">
+          <summary className="cursor-pointer">Reveal preview · Stage {sequence.to}</summary>
+          <div className="mt-3 grid gap-3">
+            <input aria-label="Stage" type="range" min={1} max={26} value={sequence.to}
+              onChange={e => {
+                const to = e.currentTarget.valueAsNumber;
+                setPreview({ from: to - 1, to, delay: 0 });
+              }} />
+            <button className="rounded bg-amber-800 p-2" onClick={() =>
+              setPreview({ from: sequence.to - 1, to: sequence.to, delay: 0 })}>
+              Replay Current Stage Reveal
+            </button>
+            <button className="rounded bg-slate-600 p-2 disabled:opacity-40"
+              disabled={sequence.to >= 26} onClick={() =>
+                setPreview({ from: sequence.to, to: Math.min(26, sequence.to + 3), delay: 0 })}>
+              Test Multi-Round (+3 Stages)
+            </button>
+          </div>
+        </details>
+      )}
     </div>
   );
 }

@@ -38,6 +38,7 @@ export interface UseSquareCheckoutResult {
   errorMessage: string | null;
   checkoutId: string | null;
   receiptCode: string | null;
+  roundsPurchased: number;
   totalVisits: number | undefined;
   unclaimedVisitId: string | null;
   hasPlot: boolean | undefined;
@@ -161,6 +162,7 @@ export function useSquareCheckout(): UseSquareCheckoutResult {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [checkoutId, setCheckoutId] = useState<string | null>(null);
   const [receiptCode, setReceiptCode] = useState<string | null>(null);
+  const [roundsPurchased, setRoundsPurchased] = useState(0);
   const [totalVisits, setTotalVisits] = useState<number | undefined>(undefined);
   const [unclaimedVisitId, setUnclaimedVisitId] = useState<string | null>(null);
   const [hasPlot, setHasPlot] = useState<boolean | undefined>(undefined);
@@ -245,6 +247,7 @@ export function useSquareCheckout(): UseSquareCheckoutResult {
       if (statusData?.receiptCode) {
         setReceiptCode(statusData.receiptCode);
       }
+      setRoundsPurchased(statusData?.roundsPurchased ?? 0);
       setTotalVisits(statusData?.totalVisits);
       setUnclaimedVisitId(statusData?.unclaimedVisitId ?? null);
       setHasPlot(statusData?.hasPlot);
@@ -542,6 +545,7 @@ export function useSquareCheckout(): UseSquareCheckoutResult {
     errorMessage,
     checkoutId,
     receiptCode,
+    roundsPurchased,
     totalVisits,
     unclaimedVisitId,
     hasPlot,

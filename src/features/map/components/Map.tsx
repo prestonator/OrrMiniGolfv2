@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   TransformWrapper,
   TransformComponent,
@@ -26,6 +26,7 @@ import { Button } from "../../../components/ui/Button";
 
 export default function OklahomaPlotMap() {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const session = useKioskStore((state) => state.session);
   const clearSession = useKioskStore((state) => state.clearSession);
 
@@ -124,12 +125,12 @@ export default function OklahomaPlotMap() {
             2,
           );
           setTimeout(() => {
-            navigate("/game");
+            navigate("/game", { state });
           }, 2000);
         }, 100);
       }
     }
-  }, [isLoading, mapState?.myPlotId, navigate, imageLoaded]);
+  }, [isLoading, mapState?.myPlotId, navigate, state, imageLoaded]);
 
   useEffect(() => {
     if (
@@ -179,7 +180,7 @@ export default function OklahomaPlotMap() {
         userId: currentUserId,
       });
 
-      navigate("/game");
+      navigate("/game", { state });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to claim plot");
     } finally {

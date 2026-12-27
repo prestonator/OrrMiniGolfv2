@@ -31,6 +31,7 @@ export default function Payment({ mode = "quick-round" }: PaymentProps) {
     status: checkoutStatus,
     errorMessage,
     checkoutId,
+    roundsPurchased,
     receiptCode,
     totalVisits,
     unclaimedVisitId,
@@ -68,7 +69,7 @@ export default function Payment({ mode = "quick-round" }: PaymentProps) {
       (hasPlot === undefined && isNewUser);
     const destination = needsPlot ? "/map" : "/game";
     const timer = setTimeout(() => {
-      navigate(destination);
+      navigate(destination, { state: { roundsPurchased } });
     }, 1800);
 
     return () => clearTimeout(timer);
@@ -76,6 +77,7 @@ export default function Payment({ mode = "quick-round" }: PaymentProps) {
     mode,
     checkoutStatus,
     checkoutId,
+    roundsPurchased,
     hasPlot,
     unclaimedVisitId,
     isNewUser,
