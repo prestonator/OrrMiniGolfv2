@@ -1,34 +1,11 @@
 import { useState, Suspense, useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Environment, useTexture, useProgress } from "@react-three/drei";
+import { useProgress } from "@react-three/drei";
 import { Model } from "./Homestead-final";
-import {
-  EffectComposer,
-  Bloom,
-  Vignette,
-  ToneMapping,
-} from "@react-three/postprocessing";
+import { PrairieSky, sun } from "./PrairieSky";
 import * as THREE from "three";
-import { ToneMappingMode } from "postprocessing";
 import { Spinner } from "../../../components/ui/Spinner";
 import { CameraPanController } from "./CameraPanController";
-
-function CustomEnvironment() {
-  const texture = useTexture("/bgSky3.png");
-  texture.mapping = THREE.EquirectangularReflectionMapping;
-
-  return (
-    <>
-      <Environment preset="forest" />
-      <Environment
-        map={texture}
-        background="only"
-        blur={0.05}
-        backgroundRotation={[0, Math.PI, 0]}
-      />
-    </>
-  );
-}
 
 function LoadingOverlay() {
   const { active, progress } = useProgress();
@@ -65,33 +42,35 @@ export default function Scene({ currentStage }: SceneProps) {
     <div className="relative w-full h-full">
       <LoadingOverlay />
       {/* 3D Canvas */}
-      <Canvas shadows camera={{ position: [30, 8, 44], fov: 50 }}>
-        {/* Lighting Setup */}
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 1.5]}
+        gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
+        camera={{ position: [30, 8, 44], fov: 50 }}
+      >
+        <fog attach="fog" args={["#ffb78b", 91, 270]} />
+        <hemisphereLight args={["#c5ccff", "#f5ac83", 1.62]} />
         <directionalLight
           castShadow
-          color="#ff8c42"
-          position={[-50, 15, -50]}
-          intensity={2.5}
+          color="#ffb765"
+          position={sun}
+          intensity={4.6}
+          shadow-normalBias={0.025}
+          shadow-radius={2.5}
           shadow-mapSize={[2048, 2048]}
           shadow-bias={-0.0005}
         >
           <orthographicCamera
             attach="shadow-camera"
-            args={[-40, 40, 40, -40, 0.1, 500]}
+            args={[-36, 36, 19, -8, 1, 162]}
           />
         </directionalLight>
         <Suspense fallback={null}>
           <Model currentStage={currentStage} />
-          <CustomEnvironment />
+          <PrairieSky />
         </Suspense>
         {/* Camera Pan Animation and Interactive Orbit Controls */}
         <CameraPanController />
-        {/* Post Processing Composer applies to everything */}
-        <EffectComposer enableNormalPass={false}>
-          <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-          <Bloom luminanceThreshold={1.1} mipmapBlur intensity={0.5} />
-          <Vignette eskil={false} offset={0.05} darkness={0.9} />
-        </EffectComposer>
       </Canvas>
     </div>
   );
