@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createArrival, railOffset } from "./arrival.ts";
 
 // Entries within a beat share a start time. The first is the camera subject.
 const beats = [
@@ -10,17 +11,18 @@ const beats = [
   ["Pigs", "Fence", "Gates"], ["Water_Basket"], ["Hen"],
   ["Trolley", "Plants_Growing"], ["Big_Fan"],
   ["Storage_Shed", "Cattle", "Wooden_Platforms", "Part"],
-  ["Horse", "Hitching_Posts", "Troughs"],
+  ["Hitching_Posts", "Troughs"],
   ["House", "House_Part", "Plants_Mature"], ["Out_Door"],
   ["Pant_Shirt_Hang"], ["Pitch_Fork"], ["Farm_House"],
 ];
 const gap = 0.4;
-export type Sequence = { from: number; to: number; delay: number };
+export type Sequence = { from: number; to: number; delay: number; drive?: boolean };
 
 function prepare(source: THREE.Object3D, clips: THREE.AnimationClip[]) {
   const name = source.name;
   const stage = beats.findIndex(names => names.includes(name));
   const object = source.clone();
+  if (name === "Hitching_Posts") object.position.add(railOffset);
   const box = new THREE.Box3().setFromObject(object);
   const pivot = box.getCenter(new THREE.Vector3());
   pivot.y = box.min.y;
@@ -127,15 +129,34 @@ function dust(parts: Part[]) {
 }
 
 export function createDiorama(scene: THREE.Group, clips: THREE.AnimationClip[]) {
-  const parts = scene.children.map(child => prepare(child, clips));
+  const parts = scene.children.filter(child => child.name !== "Horse").map(child => prepare(child, clips));
+  const animals: Pick<Part,"mixer"|"clip"|"object"|"wrapper">[] = parts.filter(part => part.mixer);
+  const team = scene.getObjectByName("Horse")?.clone() as THREE.Group | undefined;
+  const arrival = team?.getObjectByName("Horse_Coach") ? createArrival(team) : null;
+  if (team) {
+    team.traverse(part => {
+      if (part instanceof THREE.Mesh) part.castShadow = part.receiveShadow = true;
+    });
+    const clip = THREE.AnimationClip.findByName(clips,"Horse_Idle");
+    // Older cached GLBs can still show the parked team without a drive.
+    if (!arrival) {
+      team.rotation.y = Math.PI;
+      team.position.set(-21.51,0,27.48);
+    }
+    if (clip) {
+      const mixer = new THREE.AnimationMixer(team);
+      animals.push({ mixer, clip, object: team, wrapper: team });
+    }
+  }
   const root = new THREE.Group();
   const motes = dust(parts);
+  if (team) root.add(team);
   root.add(motes, ...parts.map(part => part.wrapper));
   const focus = new THREE.Vector3();
   const subjects = beats.map(names => parts.find(part => part.name === names[0]));
   const barn = subjects[26];
   if (!barn) throw new Error("Missing barn in homestead model");
-  const animals = parts.filter(part => part.mixer);
+
   let elapsed = 0, first = 0, last = 0, active = false;
 
   function update(dt: number) {
@@ -203,11 +224,14 @@ export function createDiorama(scene: THREE.Group, clips: THREE.AnimationClip[]) 
   function dispose() {
     for (const part of parts) {
       part.copies.forEach(material => material.dispose());
-      part.mixer?.stopAllAction();
-      part.mixer?.uncacheRoot(part.object);
+    }
+    arrival?.dispose();
+    for (const { mixer, object } of animals) {
+      mixer?.stopAllAction();
+      mixer?.uncacheRoot(object);
     }
     motes.geometry.dispose();
     motes.material.dispose();
   }
-  return { root, start, update, focus, mount, barn };
+  return { root, isSettled: () => !active, arrival, start, update, focus, mount, barn };
 }

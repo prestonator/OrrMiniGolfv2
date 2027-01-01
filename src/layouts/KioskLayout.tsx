@@ -1,8 +1,10 @@
-import { useEffect, useRef, useCallback, Suspense } from 'react'
+import { rememberArrival, readArrival } from "../features/game/firstArrival"
+import { lazy, useEffect, useRef, useCallback, Suspense } from 'react'
 import { Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useKioskStore } from '../store/useKioskStore'
 
+const ResumeArrival = lazy(() => import("../features/game/components/ResumeArrival"))
 const IDLE_TIMEOUT_MS = 45000 // 45 seconds
 
 export function KioskLayout() {
@@ -52,9 +54,16 @@ export function KioskLayout() {
     }
   }, [resetTimer])
 
+  useEffect(() => {
+    if (location.pathname !== '/game') rememberArrival(null)
+  }, [location.pathname])
+
   // Route protection
   const publicRoutes = ['/', '/login', '/quick-round-payment']
   if (!session && !publicRoutes.includes(location.pathname)) {
+    if (location.pathname === '/game' && readArrival(location.key, location.state?.roundsPurchased)) {
+      return <Suspense fallback={null}><ResumeArrival /></Suspense>
+    }
     return <Navigate to="/" replace />
   }
 

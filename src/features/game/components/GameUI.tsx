@@ -8,7 +8,7 @@ import { supabase } from "../../../utils/supabase";
 
 const getItemNameForTier = (tier: number) => {
   const items: Record<number, string> = {
-    1: "Base Land",
+    1: "Land & Horse-Drawn Wagon",
     2: "Wild Grass",
     3: "Settler's Tent",
     4: "Bonfire",
@@ -28,7 +28,7 @@ const getItemNameForTier = (tier: number) => {
     18: "Wheelbarrow & Growing Crops",
     19: "Windmill",
     20: "Hay Storage & Wooden Platforms",
-    21: "Horse, Wagon, Hitching Posts & Troughs",
+    21: "Hitching Posts & Troughs",
     22: "Completed Residence & Mature Crops",
     23: "Storm Shelter",
     24: "Clothesline",
@@ -39,13 +39,14 @@ const getItemNameForTier = (tier: number) => {
 };
 
 interface GameUIProps {
-  revealCount?: number;
+  parked: boolean;
+  settled: boolean;
   currentStage: number;
   totalStages: number;
   session: UserSession | null;
 }
 
-export function GameUI({ revealCount = 0, currentStage, totalStages, session }: GameUIProps) {
+export function GameUI({ parked, settled, currentStage, totalStages, session }: GameUIProps) {
   const navigate = useNavigate();
   const clearSession = useKioskStore((state) => state.clearSession);
 
@@ -93,13 +94,13 @@ export function GameUI({ revealCount = 0, currentStage, totalStages, session }: 
   }, [session?.email, session?.pioneerId]);
 
   useEffect(() => {
-    if (currentStage >= totalStages) {
-      const timer = setTimeout(() => setShowDeed(true), Math.max(7000, 3500 + revealCount * 400));
+    if (settled && currentStage >= totalStages) {
+      const timer = setTimeout(() => setShowDeed(true), 2200);
       return () => clearTimeout(timer);
     } else {
       setShowDeed(false);
     }
-  }, [currentStage, totalStages, revealCount]);
+  }, [currentStage, totalStages, settled]);
 
   const handleLogout = () => {
     clearSession();
@@ -242,7 +243,7 @@ export function GameUI({ revealCount = 0, currentStage, totalStages, session }: 
       </div>
 
       {/* 2 & 3. Bottom Unlock Banner & Next Milestone Tease */}
-      {currentStage < totalStages && (
+      {parked && currentStage < totalStages && (
         <div className="absolute bottom-6 sm:bottom-10 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-auto text-center px-4 w-full max-w-md">
           {currentStage > 0 && (
             <div className="bg-[#99182a] border-2 border-[#e69e45] text-[#f2e3da] px-6 py-3 rounded-xl shadow-2xl animate-in zoom-in-95 duration-300 w-full">

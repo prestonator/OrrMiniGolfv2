@@ -1,24 +1,25 @@
 import { useMemo, useRef, useState, Suspense, useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei";
+import { enabled, firstVisit } from "../firstArrival";
 import { Model } from "./Homestead-final";
 import { PrairieSky, sun } from "./PrairieSky";
 import * as THREE from "three";
 import { Spinner } from "../../../components/ui/Spinner";
 import type { Sequence } from "./reveals";
 
-function LoadingOverlay() {
+function LoadingOverlay({ ready }: { ready: () => void }) {
   const { active, progress } = useProgress();
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     if (!active && progress === 100) {
-      const t = setTimeout(() => setVisible(false), 300);
+      const t = setTimeout(() => { setVisible(false); ready(); }, 300);
       return () => clearTimeout(t);
     } else if (active) {
       setVisible(true);
     }
-  }, [active, progress]);
+  }, [active, progress, ready]);
 
   if (!visible) return null;
 
@@ -36,17 +37,21 @@ function LoadingOverlay() {
 interface SceneProps {
   currentStage: number;
   previousStage?: number;
+  onPark?: () => void;
+  onSettled?: () => void;
 }
 
-export default function Scene({ currentStage, previousStage = currentStage }: SceneProps) {
+export default function Scene({ currentStage, previousStage = currentStage, onPark, onSettled }: SceneProps) {
+  const [ready, setReady] = useState(false);
+  const markReady = useMemo(() => () => setReady(true), []);
   const sunLight = useRef<THREE.DirectionalLight>(null);
   const [preview, setPreview] = useState<Sequence | null>(null);
-  const unlocked = useMemo(() => ({ from: previousStage, to: currentStage, delay: .8 }),
+  const unlocked = useMemo(() => ({ from: previousStage, to: currentStage, delay: 0, drive: !enabled || firstVisit(previousStage, currentStage) }),
     [previousStage, currentStage]);
   const sequence = preview ?? unlocked;
   return (
     <div className="relative w-full h-full">
-      <LoadingOverlay />
+      <LoadingOverlay ready={markReady} />
       {/* 3D Canvas */}
       <Canvas
         shadows="percentage"
@@ -73,7 +78,7 @@ export default function Scene({ currentStage, previousStage = currentStage }: Sc
           />
         </directionalLight>
         <Suspense fallback={null}>
-          <Model sequence={sequence} sunLight={sunLight} />
+          <Model sequence={sequence} sunLight={sunLight} ready={ready} onPark={onPark} onSettled={onSettled} />
           <PrairieSky />
         </Suspense>
 
@@ -87,6 +92,10 @@ export default function Scene({ currentStage, previousStage = currentStage }: Sc
                 const to = e.currentTarget.valueAsNumber;
                 setPreview({ from: to - 1, to, delay: 0 });
               }} />
+            <button className="rounded bg-amber-800 p-2" onClick={() =>
+              setPreview({ from: sequence.to - 1, to: sequence.to, delay: 0, drive: true })}>
+              Replay Wagon Arrival
+            </button>
             <button className="rounded bg-amber-800 p-2" onClick={() =>
               setPreview({ from: sequence.to - 1, to: sequence.to, delay: 0 })}>
               Replay Current Stage Reveal

@@ -1,3 +1,4 @@
+import { rememberArrival } from "../features/game/firstArrival"
 import { create } from 'zustand'
 
 export interface UserSession {
@@ -20,8 +21,8 @@ export const useKioskStore = create<KioskState>((set) => ({
   session: null,
   isTimerPaused: false,
   isProcessingPayment: false,
-  setSession: (session) => set({ session }),
+  setSession: (session) => { rememberArrival(null); set({ session }) },
   setTimerPaused: (isTimerPaused) => set({ isTimerPaused }),
   setIsProcessingPayment: (isProcessingPayment) => set({ isProcessingPayment }),
-  clearSession: () => set({ session: null }),
+  clearSession: () => { rememberArrival(null); set({ session: null }) },
 }))
