@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, Suspense, useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei";
-import { enabled, firstVisit } from "../firstArrival";
+import { firstVisit } from "../firstArrival";
 import { Model } from "./Homestead-final";
 import { PrairieSky, sun } from "./PrairieSky";
 import * as THREE from "three";
@@ -46,7 +46,7 @@ export default function Scene({ currentStage, previousStage = currentStage, onPa
   const markReady = useMemo(() => () => setReady(true), []);
   const sunLight = useRef<THREE.DirectionalLight>(null);
   const [preview, setPreview] = useState<Sequence | null>(null);
-  const unlocked = useMemo(() => ({ from: previousStage, to: currentStage, delay: 0, drive: !enabled || firstVisit(previousStage, currentStage) }),
+  const unlocked = useMemo(() => ({ from: previousStage, to: currentStage, delay: 0, drive: firstVisit(previousStage, currentStage) }),
     [previousStage, currentStage]);
   const sequence = preview ?? unlocked;
   return (

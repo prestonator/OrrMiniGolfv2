@@ -4,7 +4,6 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { createArrival } from "./arrival";
 
-import { enabled } from "../firstArrival";
 type Rig = ReturnType<typeof createArrival>;
 let resource: Promise<GLTF | null> | undefined;
 
@@ -69,7 +68,7 @@ function mountRider(rig: Rig, asset: GLTF) {
 export function useRider(rig: Rig | null) {
   const [asset,setAsset] = useState<GLTF | null>();
   useLayoutEffect(()=>{
-    if (!enabled || !rig) return;
+    if (!rig) return;
     let active=true;
     resource ??= fetch("/homesteader.glb", { signal: AbortSignal.timeout(12000) })
       .then(response => {
@@ -83,14 +82,14 @@ export function useRider(rig: Rig | null) {
         }
         return result;
       }).catch(() => {
-        // Keep the existing wagon available offline if the preview fails.
+        // Keep the existing wagon available offline if the settler fails to load.
         resource = undefined;
         return null;
       });
     resource.then(result=>{if(active) setAsset(result);});
     return ()=>{active=false;};
   },[rig]);
-  const rider=useMemo(()=>!enabled || !rig ? null : asset && mountRider(rig,asset),[rig,asset]);
+  const rider=useMemo(()=>!rig ? null : asset && mountRider(rig,asset),[rig,asset]);
   useLayoutEffect(()=>rider?.mount(),[rider]);
   return rider;
 }

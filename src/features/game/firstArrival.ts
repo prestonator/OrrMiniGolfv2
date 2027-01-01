@@ -1,4 +1,3 @@
-export const enabled = import.meta.env.DEV || import.meta.env.VITE_SETTLER_PREVIEW === "true";
 const key = "homestead:first-arrival";
 export interface ArrivalReceipt {
   entry: string;
@@ -13,7 +12,6 @@ export function firstVisit(previousStage: number, currentStage: number) {
 }
 
 export function rememberArrival(receipt: ArrivalReceipt | null) {
-  if (!enabled) return;
   try {
     if (receipt) sessionStorage.setItem(key, JSON.stringify(receipt));
     else sessionStorage.removeItem(key);
@@ -23,7 +21,6 @@ export function rememberArrival(receipt: ArrivalReceipt | null) {
 }
 
 export function readArrival(entry: string, rounds: number): ArrivalReceipt | null {
-  if (!enabled) return null;
   try {
     const value = JSON.parse(sessionStorage.getItem(key) || "null");
     if (value?.entry === entry && Number.isSafeInteger(rounds) && rounds > 0 &&
